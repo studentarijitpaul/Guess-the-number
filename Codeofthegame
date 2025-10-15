@@ -1,0 +1,76 @@
+import random
+import logging
+from dataclasses import dataclass
+
+# ------------------- CONFIGURATION -------------------
+@dataclass
+class GameConfig:
+    min_number: int = 1
+    max_number: int = 100
+    max_attempts: int = 7
+
+
+# ------------------- LOGGER SETUP -------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger("GuessNumberGame")
+
+
+# ------------------- CORE GAME CLASS -------------------
+class GuessNumberGame:
+    def __init__(self, config: GameConfig):
+        self.config = config
+        self.secret_number = random.randint(config.min_number, config.max_number)
+        self.attempts = 0
+        logger.info("Game initialized with range %d-%d", config.min_number, config.max_number)
+
+    def get_user_input(self) -> int:
+        """Safely get user input and validate it."""
+        while True:
+            try:
+                user_input = int(input("Enter your guess: "))
+                if not self.config.min_number <= user_input <= self.config.max_number:
+                    raise ValueError(f"Please enter a number between {self.config.min_number} and {self.config.max_number}.")
+                return user_input
+            except ValueError as e:
+                logger.warning(e)
+
+    def evaluate_guess(self, guess: int) -> bool:
+        """Compare user's guess with secret number."""
+        self.attempts += 1
+
+        if guess == self.secret_number:
+            logger.info("Correct guess after %d attempts.", self.attempts)
+            print(f"🎉 Correct! You guessed the number in {self.attempts} attempts.")
+            return True
+        elif guess < self.secret_number:
+            print("📉 Too low! Try again.")
+        else:
+            print("📈 Too high! Try again.")
+        return False
+
+    def play(self):
+        """Main game loop."""
+        print(f"Welcome to the Guess Number Game 🎯")
+        print(f"Guess a number between {self.config.min_number} and {self.config.max_number}")
+        print(f"You have {self.config.max_attempts} attempts!\n")
+
+        while self.attempts < self.config.max_attempts:
+            guess = self.get_user_input()
+            if self.evaluate_guess(guess):
+                break
+        else:
+            print(f"❌ Game Over! The number was {self.secret_number}. Better luck next time.")
+            logger.info("Game ended - user failed to guess in %d attempts.", self.config.max_attempts)
+
+
+# ------------------- MAIN EXECUTION -------------------
+if __name__ == "__main__":
+    try:
+        game_config = GameConfig(min_number=1, max_number=50, max_attempts=5)
+        game = GuessNumberGame(config=game_config)
+        game.play()
+    except Exception as e:
+        logger.exception("An unexpected error occurred: %s", e)
